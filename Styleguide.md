@@ -1,9 +1,8 @@
-# Styleguide
-## Branding Set für ResumeHaven
-### Markenidee
+# Branding Set für ResumeHaven
+## Markenidee
 **ResumeHaven** steht für einen sicheren, modernen Ort, an dem Lebensläufe professionell verwaltet, optimiert und präsentiert werden. Die Marke verbindet **Vertrauen, Technologie** und **Klarheit**.
-### Bestandteile des Sets
-**1. Farbschema**
+## Bestandteile des Sets
+### **Farbschema**
 
 Farbe	   Hex	   Bedeutung
 
@@ -15,16 +14,16 @@ Dunkelgrau #2B2B2B Seriosität, Kontrast
 
 Weiß	   #FFFFFF Reinheit, Raum, Fokus
 
-**2. Logo-Symbol**
+### **Logo-Symbol**
 Ein minimalistisches, tech orientiertes Icon mit Symbolik für Schutz und Dokumente.
 
 <img width="256" height="256" alt="Copilot_20260119_105219" src="https://github.com/user-attachments/assets/8b86cbb5-67c1-4cbb-a7d5-8a7799af7775" />
 
-**3. Typographie**
+### **Typographie**
 * **Primärschrift:** Inter / Open Sans / Roboto → modern, klar, gut lesbar
 * **Sekundärschrift:** Montserrat / Poppins → für Headlines, Buttons, Branding Elemente
 
-**4. Moodboard-Stil**
+### **Moodboard-Stil**
 * Klare Flächen
 * Viel Weißraum
 * Dokument-Icons, Shield-Symbole, Cloud-Elemente
