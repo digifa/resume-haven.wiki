@@ -1,6 +1,6 @@
 # Branding Set für ResumeHaven
 ## Markenidee
-**ResumeHaven** steht für einen sicheren, modernen Ort, an dem Lebensläufe professionell verwaltet, optimiert und präsentiert werden. Die Marke verbindet **Vertrauen, Technologie** und **Klarheit**.
+**ResumeHaven** steht für einen sicheren, modernen Ort, an dem Lebensläufe professionell verwaltet, optimiert und präsentiert sowie Bewerbungen verwaltet werden.  Die Marke verbindet **Vertrauen, Technologie** und **Klarheit**.
 ## Bestandteile des Sets
 ### **Farbschema**
 
