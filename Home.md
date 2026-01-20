@@ -9,6 +9,7 @@ The brand combines trust, technology, and clarity.
 * [Architecture](Architecture)
   * [API Design and Auth Architecture](ApiDesignAndAuthArchitecture)
   * [Domain Model Overview](DomainModelOverview)
+  * [Infrastructure and local development](InfrastructureAndLocalDevelopment)
 * [Requirements](Requirements)
 * [Risks and countermeasures](RisksAndCountermeasures)
 * [Styleguide](styleguide)
