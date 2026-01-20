@@ -62,15 +62,15 @@ Sources: .
 
 **Secrets & Config:** AWS Secrets Manager / Parameter Store; lokal .env für Dev.
 
-**CI/CD & IaC:** CDK/Terraform + GitHub Actions; Repos mit Beispiel‑CDK/CD pipelines sind verfügbar und nützlich als Vorlage.
+**CI/CD & IaC:** CDK/Terraform + GitHub Actions; Repos mit Beispiel‑CDK/CD pipelines sind verfügbar und nützlich als Vorlage. (5)(6)
 
 ## Infrastruktur‑Blueprint (Start‑Implementierung)
 
 **Docker Compose:** app, mysql, redis, minio, phpmyadmin.
 
-**ECS Fargate:** Task für app, ALB, RDS (MySQL/Aurora), S3, CloudWatch Logs; IaC mit CDK/Terraform (Beispiele existieren).
+**ECS Fargate:** Task für app, ALB, RDS (MySQL/Aurora), S3, CloudWatch Logs; IaC mit CDK/Terraform (Beispiele existieren). (5)(6)(7)
 
-**Local S3 replacement:** MinIO Container, konfiguriere Laravel filesystem disk auf S3‑compat mode.
+**Local S3 replacement:** MinIO Container, konfiguriere Laravel filesystem disk auf S3‑compat mode.n(2)(3)(4)
 
 ## Risiken & Trade‑offs
 
