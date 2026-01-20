@@ -74,9 +74,9 @@ Sources: .
 
 ## Risiken & Trade‑offs
 
-Risiko: shared schema kann bei späterer Mandanten‑Isolation aufwändiger migriert werden — dokumentiere Tenant‑Boundaries früh.
+**Risiko:** shared schema kann bei späterer Mandanten‑Isolation aufwändiger migriert werden — dokumentiere Tenant‑Boundaries früh.
 
-Sicherheit: harte Auth‑Validierung, RBAC, Verschlüsselung at‑rest/in‑transit.
+**Sicherheit:** harte Auth‑Validierung, RBAC, Verschlüsselung at‑rest/in‑transit.
 
 ## References (8)
 
