@@ -6,4 +6,6 @@ The brand combines trust, technology, and clarity.
 
 ## Content
 
+* [Architecture](Architecture)
+* [Requirements](Requirements)
 * [Styleguide](styleguide)
