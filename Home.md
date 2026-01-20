@@ -8,5 +8,5 @@ The brand combines trust, technology, and clarity.
 
 * [Architecture](Architecture)
 * [Requirements](Requirements)
-* [RisksAndCountermeasures](Risks and countermeasures)
+* [Risks and countermeasures](RisksAndCountermeasures)
 * [Styleguide](styleguide)
