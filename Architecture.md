@@ -54,7 +54,7 @@ Sources: .
 
 ## Wichtige Design‑Entscheidungen & Empfehlungen
 
-**User‑Domain als eigene Domäne:** kapsle Auth, Profile, Berechtigungen; JWT/OAuth2 Schnittstelle später für SSO. (Wichtig für SaaS‑Übergang).
+**User‑Domain als eigene Domäne:** kapsle Auth, Profile, Berechtigungen; JWT/OAuth2 Schnittstelle später für SSO. (Wichtig für SaaS‑Übergang). (9)
 
 **Multi‑Tenant (shared schema):** einfache Migration, geringere Kosten; zwingend TenantId‑Prüfungen in Repositories und Policies.
 
@@ -95,3 +95,5 @@ Sources: .
 1. [laravel-on-fargate/README.md at master · s-larbi/laravel-on-fargate · GitHub.](https://github.com/s-larbi/laravel-on-fargate/blob/master/README.md)
 
 1. [10 Laravel Architecture Best Practices for 2025.](https://dev.clickittech.com/cloud-services/laravel-aws-hosting/)
+
+1. [Domain Model Overview](DomainModelOverview)
