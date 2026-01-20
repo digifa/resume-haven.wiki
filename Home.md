@@ -4,6 +4,9 @@ Welcome to the resume-haven wiki!
 ResumeHaven stands for a secure, modern place where resumes are professionally managed, optimized, presented and applications managed. 
 The brand combines trust, technology, and clarity.
 
+## Note
+Some wiki content is poorly structured and has not yet been translated from German.
+
 ## Content
 
 * [Architecture](Architecture)
