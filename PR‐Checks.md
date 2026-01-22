@@ -35,6 +35,7 @@ Vorschlag für composer.json scripts:
 Füge diesen Job in deine PR‑Workflow‑YAML ein (nur der Job‑Block):
 
 yaml
+
 name: PR Checks
 
 on:
