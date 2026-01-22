@@ -137,7 +137,7 @@ Async Jobs    SQS + Lambda / ECS workers
 
 ### 4.2 CI/CD (GitHub Actions — Sketch)
 
-* **PR Checks:** composer install, phpstan, phpunit, security scan.
+* **[PR Checks](PRChecks):** linting, tests, security scan.
 
 * **Build Image:** docker build, run containerized tests.
 
