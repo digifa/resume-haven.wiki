@@ -1,15 +1,19 @@
 ### Architecture Overview
 
-**Goal:** A robust, security- and privacy-oriented MVP for *ResumeHaven* as a monolithic Laravel application (PHP 8.5) with Fortify Auth, later expandable to include OAuth (Google, Microsoft) and billing functions. Local development with Docker Compose (MinIO, MailHog, Valkey, MariaDB LTS, Telescope), production on **AWS Fargate** (ECR → ECS), RDS (MariaDB LTS/Aurora), S3 (SSE‑KMS), and ElastiCache (Valkey). App remains **stateless**; sessions/cache in Valkey.
+**Goal:** A robust, security- and privacy-focused MVP for ResumeHaven as a modular monolithic Laravel application (PHP 8.5) following Domain-Driven Design (DDD) principles and developed according to SOLID and CQRS principles. The architecture is designed for clear domain boundaries, maintainability, and future extensibility with OAuth (Google, Microsoft) and billing features. Local development uses Docker Compose (MinIO, MailHog, Valkey, MariaDB LTS, Telescope), production runs on AWS Fargate (ECR → ECS), RDS (MariaDB LTS/Aurora), S3 (SSE-KMS), and ElastiCache (Valkey). The app remains stateless; sessions/cache in Valkey.
 
 ---
 
 ## 1. Core components & responsibilities
 
-* **Laravel app (monolith)**
+* **Laravel app (Modular Monolith with DDD)**
   * **PHP version:** 8.5 (officially supported in Laravel 12.x)
 * **Auth:** Fortify (email/password, email verification, 2FA). Social/OAuth via Socialite (Google, Microsoft) later.
-  * **Domain layer:** User domain (users, profiles), CV domain (CVs, experiences, templates), document domain (documents, scan status), application domain (applications, status).
+  * **Domain Modules:** Each domain encapsulates its own models, services, repositories, and logic.
+    * **User Domain:** Users, Profiles
+    * **CV Domain:** CVs, Experiences, Templates
+    * **Document Domain:** Documents, ScanStatus
+    * **Application Domain**: Applications, Status.
   * **APIs:** REST/JSON API for Vue frontend; server-side Blade views for MVP optional.
   * **Background jobs:** Queue (Valkey + workers) for scan jobs, notifications, mail retries.
   * **Observability:** Laravel Pulse (prod), Telescope (local).
