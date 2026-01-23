@@ -1,231 +1,123 @@
-## Summary
-Launch **ResumeHaven** as a **monolithic Laravel application (PHP 8.5)** with **Jetstream** Auth (email/password + 2FA) and later expand to include **OAuth (Google, Microsoft)**. Local development with **Docker Compose** (MinIO, MailHog, Redis, MySQL, Telescope), production on **AWS Fargate** (ECR → ECS Fargate) with **RDS, S3 (SSE/KMS)**, and **ElastiCache (Redis)**. 
-Files via **presigned S3 uploads**, asynchronous **virus scan (ClamAV sidecar/Lambda)**, sessions in **Redis**, observability with **Laravel Pulse** (Prod) and **Telescope** (local).
-****
-## 1. System architecture (component-oriented)
-### 1.1 Architectural principles
+### Architecture Overview
 
-* **Monolith for MVP:** rapid iteration, easy deployments.
+**Goal:** A robust, security- and privacy-oriented MVP for *ResumeHaven* as a monolithic Laravel application (PHP 8.5) with Fortify Auth, later expandable to include OAuth (Google, Microsoft) and billing functions. Local development with Docker Compose (MinIO, MailHog, Valkey, MariaDB LTS, Telescope), production on **AWS Fargate** (ECR → ECS), RDS (MariaDB LTS/Aurora), S3 (SSE‑KMS), and ElastiCache (Valkey). App remains **stateless**; sessions/cache in Valkey.
 
-* **Stateless app:** no local session state; sessions/cache in Redis.
+---
 
-* **Security first:** TLS, KMS, IAM least privilege, 2FA, OWASP checks.
+## 1. Core components & responsibilities
 
-* **Extensible auth layer:** Jetstream now, Socialite/OAuth later.
-
-### 1.2 Core components
-
-* **Laravel app** (API + Blade for MVP; Vue frontend later)
-
-* **MySQL** (RDS/Aurora) — persistent data
-
-* **S3 / MinIO** — documents, certificates, presigned uploads
-
-* **Redis** (ElastiCache) — sessions, cache, rate limiting, queues
-
-* **ECS Fargate** — container runtime, ALB before tasks
-
-* **CI/CD** — GitHub Actions → ECR → ECS deploy
-
-* **Observability** — Laravel Pulse (Prod), Telescope (local), CloudWatch, optional OpenTelemetry
-
-### 1.3 Data flow (high level)
-
-* User authenticates via Jetstream/Socialite.
-
-* Client requests presigned URL → uploads file directly to S3/MinIO.
-
-* S3 event → scan job (Lambda/ECS sidecar) checks file → marks documents.status.
-
-* App reads/throws presigned GET for downloads; audit log records access.
-
-***
-## 2. Data model (core ERD, entities & relationships)
-
-### 2.1 Design principle: 
-
-* User-centered, no multi-tenant complexity.
-
-### 2.2 Core entities (short)
-
-* **users** — Account, authentication data, 2FA, roles.
-
-* **profiles** — 1:1 to user, personal data.
-
-* **cvs** — CV versions, JSON payload or structured fields.
-
-* **experiences** — Professional experience, belongsTo cv or profile.
-
-* documents — References/certificates; `s3_key, mime_type, size, status` (quarantine/ok).
-
-* **applications** — Applications; status, attachments (json).
-
-* **audit_logs** — `actor_user_id, target_type, action, ip, payload`.
-
-* **feature_flags** — `key, enabled, rollout_percentage`.
-
-### 2.3 Index/performance notes
-
-* Index on `user_id` in all relevant tables.
-
-* Full-text index on CV text for search (if needed).
-
-* `documents.s3_key unique; documents.status` for scan workflow.
-
-### 2.4 Migration stubs (Laravel)
-
-* Create migrations for the above tables; seeds for `roles, admin account; migrations` run in CI/CD.
-
-***
-1. [Domain Model Overview](DomainModelOverview)
+* **Laravel app (monolith)**
+  * **PHP version:** 8.5 (officially supported in Laravel 12.x)
+* **Auth:** Fortify (email/password, email verification, 2FA). Social/OAuth via Socialite (Google, Microsoft) later.
+  * **Domain layer:** User domain (users, profiles), CV domain (CVs, experiences, templates), document domain (documents, scan status), application domain (applications, status).
+  * **APIs:** REST/JSON API for Vue frontend; server-side Blade views for MVP optional.
+  * **Background jobs:** Queue (Valkey + workers) for scan jobs, notifications, mail retries.
+  * **Observability:** Laravel Pulse (prod), Telescope (local).
+* **Storage & Files**
+  * **Local:** MinIO (S3 API) for Dev.
+  * **Prod:** AWS S3 with SSE-KMS; presigned URLs for direct uploads.
+  * **Scan Pipeline:** S3 event → quarantine prefix → ClamAV scan (ECS sidecar or Lambda) → mark document status.
+* **Persistence & Cache**
+  * **DB:** MariaDB LTS on RDS/Aurora; migrations in CI.
+  * **Cache/Sessions/Queues:** Valkey (ElastiCache) for Fargate.
+* **Infrastructure & Runtime**
+  * **Local:** Docker Compose (app, nginx, mysql, valkey, minio, mailhog, clamav, queue-worker).
+  * **Prod:** ECR images → ECS Fargate tasks behind ALB; RDS, S3, ElastiCache, Secrets Manager, CloudWatch, SQS for async orchestration.
+* **CI/CD & Quality**
+  * **PR Checks:** Pint, Rector (dry‑run), Pest, PHPStan (optional), composer audit.
+  * **Pipeline:** GitHub Actions → build/test → push to ECR → deploy to staging → manual promote to prod. Migrations executed with locking and health checks.
 
 ***
 
-## 3. Local development — Docker Compose & Dev Tooling
-### 3.1 Services (recommended)
+## 2. Data model (short ERD & key entities)
 
-* `app` — php-fpm (PHP 8.5), composer, artisan.
+**Design principle:** User-centered, no multi-tenant complexity.
 
-* `nginx` — reverse proxy.
+* **users** — `id, email, password, two_factor_secret, role, created_at`
+* **profiles** — `id, user_id, first_name, last_name, headline, location, summary`
+* **cvs** — `id, user_id, title, template, json_payload, visibility, published_at`
+* **experiences** — `id, cv_id, company, title, start_date, end_date, description, order_index`
+* **documents** — `id, user_id, cv_id (nullable), filename, s3_key, mime_type, size, status (quarantine|ok), scanned_at`
+* **applications** — `id, user_id, company, position, status, applied_at, source_url, notes, attachments_json`
+* **audit_logs** — `id, actor_user_id, target_type, target_id, action, ip, user_agent, payload, created_at`
+* **feature_flags** — `key, enabled, rollout_percentage`
 
-* `mysql` — dev DB.
-
-* `minio` — S3 replacement.
-
-* `mailhog` — SMTP capture.
-
-* `redis` — sessions/cache/queues.
-
-* `queue-worker` — `php artisan queue:work`.
-
-* `telescope` only activated in local env.
-
-### 3.2 Important .env variables (examples)
-
-* `APP_ENV=local, APP_DEBUG=true`
-
-* `DB_HOST=mysql, DB_DATABASE=resumehaven, DB_USERNAME=root, DB_PASSWORD=secret`
-
-* `FILESYSTEM_DRIVER=s3, AWS_ENDPOINT=http://minio:9000, AWS_ACCESS_KEY_ID=minio, AWS_SECRET_ACCESS_KEY=miniosecret`
-
-* `MAIL_MAILER=smtp, MAIL_HOST=mailhog, MAIL_PORT=1025`
-
-* `REDIS_HOST=redis`
-
-### 3.3 Dev additions
-
-* Activate **Telescope** locally only; **Pulse** in prod.
-
-* `artisan schedule:run` via cron container; `php artisan storage:link` at startup.
-
-* Local ClamAV container for PoC scans possible.
-
-## 4. Production on AWS — Infrastructure Mapping & CI/CD
-### 4.1 AWS Mapping (recommended)
+**Index notes:** Indexes on `user_id`, `s3_key` unique, full text on CV text for search if needed.
 
 ***
-Function    AWS Service
-Container runtime    ECS Fargate (ECR images)
-DB    RDS MySQL / Aurora
-Object Storage    S3 (SSE‑KMS)
-Sessions/Cache    ElastiCache Redis
-Secrets    Secrets Manager / Parameter Store
-Email    SES
-Logs & Metrics    CloudWatch
-Async Jobs    SQS + Lambda / ECS workers
+
+## 3. Upload & scan workflow (specific)
+
+1. **Client** requests presigned PUT URL from backend (backend validates MIME, size, user rights).
+2. **Client** uploads file directly to S3/MinIO (presigned URL). Object initially lands in `quarantine/` prefix.
+3. **S3 Event** (SNS/SQS) triggers scan job: ECS sidecar or Lambda calls ClamAV/scanner; scanner writes result back (S3 tag or DB [`documents.status`](https://documents.status)).
+4. **If clean:** Object is moved to `documents/` or status is set to `ok`; user receives confirmation.
+5. **If malware:** `status=quarantine`, admin/user notification, optional auto-delete according to policy.
+6. **Downloads:** Backend generates presigned GET URLs with short TTL; audit log for download events.
+
+**Policy Defaults:** Max upload 25 MB (configurable), allowed MIME types: PDF, DOC, DOCX, JPG, PNG.
+
 ***
 
-### 4.2 CI/CD (GitHub Actions — Sketch)
+## 4. Deployment, CI/CD & Dev Workflow
 
-* **[PR Checks](PRChecks):** linting, tests, security scan.
+* **Local Dev:** Docker Compose (see provided template). Telescope active in `local`. `php artisan migrate --seed` locally. `storage:link` during setup.
+* **CI (GitHub Actions):**
+  * **PR Workflow:** Checkout → Setup PHP 8.5 → composer install → Pint (`--test`) → Rector (`--dry-run`) → Pest → composer audit → report artifacts.
+  * **Main Pipeline:** Build Docker image → run integration smoke tests → push to ECR → update ECS task definition (staging) → run migrations (with lock) → smoke tests → manual approval → deploy prod.
+* **Infra as Code:** Terraform/CloudFormation for ECS, RDS, S3, ElastiCache, IAM, Secrets Manager.
+* **Migrations:** Run in deploy job with migration lock and health checks; seeds only in staging or manual.
 
-* **Build Image:** docker build, run containerized tests.
+***
 
-* **Push:** tag → push to ECR.
+## 5. Security, Operations & Compliance (GDPR)
 
-* **Deploy Staging:** update ECS task definition, run migrations (locked), smoke tests.
+* **Security Controls:** TLS everywhere (ALB), HSTS, CSP, rate limiting, OWASP checks, password policy, 2FA via Fortify. IAM least privilege for ECS tasks and Lambdas. KMS for S3 and RDS encryption. Secrets in AWS Secrets Manager. WAF optional.
+* **Audit & Logging:** CloudWatch logs + structured application audit_logs table for sensitive actions (downloads, deletes, consent). Retention policy documented.
+* **GDPR:** Deletion workflow (soft delete → retention → permanent delete), data export endpoint, DPA with AWS, data location in `eu-central-1`. Documentation of processing purposes and sub-processor list.
+* **Incident Response:** Playbook for data breaches, key rotation, revoke credentials, restore from backups.
+* **Penetration & Dependency Scans:** Regular SCA (composer audit), periodic pentests before major releases.
 
-* **Promote Prod:** manual approval → deploy to prod cluster; post-deploy health checks.
+***
 
-* **Rollback:** previous image tag restore.
+## 6. Roadmap, Milestones & Specific Tasks (Prioritized)
 
-### 4.3 Deployment Notes
+**Phase 0 — Setup & Scaffold (1–2 weeks)**
 
-* **Migrations:** run with lock and health checks; zero-downtime strategy via ALB target group draining.
+* Repo scaffold: Laravel 10+, Fortify (teams disabled), Pest, Pint, Rector config.
+* Docker Compose + `.`[`env.example`](https://env.example) (provided).
+* Basic models & migrations: users, profiles, cvs, documents, applications, audit_logs.
+* Local dev docs + setup script ([`setup.sh`](https://setup.sh)): `composer install`, `php artisan key:generate`, `migrate`, `storage:link`.
 
-* **Auto-Scaling:** Fargate scale on CPU/Memory + CloudWatch custom metric (queue depth).
+**Phase 1 — Core MVP (2–4 weeks)**
 
-* **RDS:** enable automated snapshots + PITR; add read-replica when read load grows.
+* Auth flows (registration, email verification, 2FA).
+* CV CRUD, Experience CRUD, Profile edit.
+* Document upload PoC: presigned URL + DB record + quarantine flag.
+* Queue worker + ClamAV PoC (local sidecar).
+* Basic UI (Blade) or minimal Vue components.
 
-## 5. File Uploads, Virus Scan & Security
-### 5.1 Upload Flow (specific)
+**Phase 2 — Prod Readiness & Infra (2–3 weeks)**
 
-1. Backend validates metadata and returns presigned PUT URL (short TTL).
+* CI/CD pipeline (GitHub Actions → ECR → ECS Fargate).
+* RDS provisioning, ElastiCache, S3 bucket + KMS.
+* Secrets Manager integration.
+* Observability: Pulse in prod, CloudWatch alarms, error reporting.
 
-1. Client uploads directly to S3/MinIO.
+**Phase 3 — Hardening & Features (2–4 weeks)**
 
-1. S3 Event triggers scan job (Lambda or ECS sidecar with ClamAV).
+* OAuth (Google, Microsoft) via Socialite.
+* Presigned upload scan pipeline in Prod (Lambda/ECS).
+* Billing stub (plans, Stripe integration) — optional.
+* GDPR endpoints (export, delete), audit log retention.
 
-1. If clean → move/mark `documents.status = ok`; if infected → `status = quarantine`, notify user/admin, optionally delete after policy window.
+**Effort estimate (rough guidelines)**
 
-### 5.2 Security Controls
+* Phase 0: 3–7 PT (person days)
+* Phase 1: 10–20 PT
+* Phase 2: 8–15 PT
+* Phase 3: 10–25 PT (depending on billing/SSO complexity)
 
-* TLS everywhere, HSTS, CSP headers.
-
-* IAM least privilege for ECS tasks and Lambdas.
-
-* KMS for S3 and RDS encryption.
-
-* Rate limiting on auth endpoints; account lockouts; password policy.
-
-* 2FA via Jetstream.
-
-* Dependency scanning (composer audit) in CI.
-
-* WAF in front of ALB optional.
-
-### 5.3 Compliance (GDPR)
-
-* Deletion workflow: soft delete → retention window → permanent delete; user data export endpoint.
-
-* Audit logs for downloads/deletions/consent.
-
-* Data location: deploy primary resources in eu-central-1 (Frankfurt).
-
-* DPA/AVV with AWS; document subprocessors.
-
-## 6. Operation, Observability, Risks & Next Steps
-### 6.1 Observability
-
-* Laravel Pulse in Prod for app-level metrics; Telescope locally.
-
-* CloudWatch for logs/metrics; alerts to Slack/Teams.
-
-* Health checks: ALB health, DB connectivity, queue depth.
-
-### 6.2 Main Risks & Countermeasures
-
-* Malware in uploads: presigned uploads + quarantine + ClamAV.
-
-* Data breach: KMS, IAM, rotate keys, WAF.
-
-* Cost overrun: conservative Fargate sizing, budgets & alerts.
-
-* SSO complexity later: keep auth modular (Laravel Guards, provider-agnostic services).
-
-### 6.3 Concrete next steps (prioritized & actionable)
-
-1. Repo scaffolding: Laravel 10+ project, Jetstream (teams disabled), initial models + migrations.
-
-1. Docker Compose: complete docker-compose.yml with MinIO, MailHog, Redis, MySQL, nginx, php-fpm, queue worker, Telescope config.
-
-1. Presigned upload PoC: Endpoint + MinIO integration + document record + quarantine flag.
-
-1. Virus scan PoC: ClamAV sidecar or Lambda scan for uploaded files.
-
-1. CI/CD template: GitHub Actions workflow (PR checks, build, push to ECR, deploy staging).
-
-1. Security baseline: enable 2FA, CSP, rate limiting, Secrets Manager integration.
 ***
 
 Translated with [DeepL.com](https://www.deepl.com/?utm_campaign=product&utm_source=web_translator&utm_medium=web&utm_content=copy_free_translation) (free version)
