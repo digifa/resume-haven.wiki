@@ -33,20 +33,29 @@
 
 ***
 
-## 2. Data model (short ERD & key entities)
+## 2. Data Model & Domain Structure
 
-**Design principle:** User-centered, no multi-tenant complexity.
+**Design Principle:** User-centric, modular domains with clear boundaries following DDD.
 
-* **users** — `id, email, password, two_factor_secret, role, created_at`
-* **profiles** — `id, user_id, first_name, last_name, headline, location, summary`
-* **cvs** — `id, user_id, title, template, json_payload, visibility, published_at`
-* **experiences** — `id, cv_id, company, title, start_date, end_date, description, order_index`
-* **documents** — `id, user_id, cv_id (nullable), filename, s3_key, mime_type, size, status (quarantine|ok), scanned_at`
-* **applications** — `id, user_id, company, position, status, applied_at, source_url, notes, attachments_json`
-* **audit_logs** — `id, actor_user_id, target_type, target_id, action, ip, user_agent, payload, created_at`
-* **feature_flags** — `key, enabled, rollout_percentage`
+* **Users Domain** — `id, email, password, two_factor_secret, role, created_at`
 
-**Index notes:** Indexes on `user_id`, `s3_key` unique, full text on CV text for search if needed.
+* **Profiles Domain** — `id, user_id, first_name, last_name, headline, location, summary`
+
+* **CV Domain** — `id, user_id, title, template, json_payload, visibility, published_at`
+
+* **Experiences Domain** — `id, cv_id, company, title, start_date, end_date, description, order_index`
+
+* **Documents Domain** — `id, user_id, cv_id (nullable), filename, s3_key, mime_type, size, status (quarantine|ok), scanned_at`
+
+* **Applications Domain** — `id, user_id, company, position, status, applied_at, source_url, notes, attachments_json`
+
+* **Audit Logs (Cross-Domain)** — `id, actor_user_id, target_type, target_id, action, ip, user_agent, payload, created_at`
+
+* **Feature Flags (Cross-Domain)** — `key, enabled, rollout_percentage`
+
+**Index Notes:** Indexes on `user_id, unique s3_key, fulltext` on CV `text` for search if needed.
+
+Each domain encapsulates its own business logic, repositories abstract persistence, and domain services handle complex operations.
 
 ***
 
