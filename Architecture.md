@@ -25,7 +25,7 @@
   * **DB:** MariaDB LTS on RDS/Aurora; migrations in CI.
   * **Cache/Sessions/Queues:** Valkey (ElastiCache) for Fargate.
 * **Infrastructure & Runtime**
-  * **Local:** Docker Compose (app, nginx, mysql, valkey, minio, mailhog, clamav, queue-worker).
+  * **Local:** Docker Compose (app, nginx, mysql, valkey, minio, mailhog, clamav, queue-worker) Composer available in app container.
   * **Prod:** ECR images → ECS Fargate tasks behind ALB; RDS, S3, ElastiCache, Secrets Manager, CloudWatch, SQS for async orchestration.
 * **CI/CD & Quality**
   * **PR Checks:** Pint, Rector (dry‑run), Pest, PHPStan (optional), composer audit.
